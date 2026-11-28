@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>当前装配</h2>
+{% if not active %}
+<p class="hint">尚未启用任何级别，请到「装配与锁位」页填写各级齿数和。</p>
+{% endif %}
+<table>
+  <tr>
+    <th>级别</th><th>要求齿数和</th>
+    <th>主动轮</th><th>锁定</th>
+    <th>从动轮</th><th>锁定</th>
+    <th>现装齿数和</th>
+  </tr>
+  {% for r in stage_rows %}
+  <tr class="{{ '' if r.required else 'inactive' }}">
+    <td>第{{ r.stage }}级</td>
+    <td>{{ r.required if r.required else '（停用）' }}</td>
+    {% for s in r.slots %}
+      <td>{% if s.gear %}{{ s.gear.part_no }}（{{ s.gear.teeth }}齿）{% else %}—{% endif %}</td>
+      <td>{% if r.required %}{{ '🔒' if s.locked else '' }}{% endif %}</td>
+    {% endfor %}
+    <td>
+      {% if r.required and r.current_sum is not none %}
+        {% if r.current_sum == r.required %}{{ r.current_sum }} ✓
+        {% else %}<span class="bad">{{ r.current_sum }} ≠ {{ r.required }}</span>{% endif %}
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+<p>当前总速比：
+  {% if ratio %}<strong>{{ ratio }}</strong>（约 {{ '%.6f' % ratio|float }}）
+  {% else %}—（有级别未装满）{% endif %}
+</p>
+
+<h2>闲置件（{{ idle|length }}）</h2>
+{% if idle %}
+<table>
+  <tr><th>件号</th><th>齿数</th></tr>
+  {% for g in idle %}<tr><td>{{ g.part_no }}</td><td>{{ g.teeth }}</td></tr>{% endfor %}
+</table>
+{% else %}
+<p class="hint">无闲置件。</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>齿轮库存</h2>
+<p class="hint">同模数齿轮逐件录入：件号唯一，齿数为正整数。任何改动都会使数据版本 +1。</p>
+<form method="post" class="inline">
+  <input name="part_no" placeholder="件号，如 P-301" required>
+  <input name="teeth" placeholder="齿数" type="number" min="1" required>
+  <button type="submit">录入</button>
+</form>
+<table>
+  <tr><th>件号</th><th>齿数</th><th>位置</th><th>操作</th></tr>
+  {% for g in rows %}
+  <tr>
+    <td colspan="2">
+      <form method="post" action="{{ url_for('gear_edit', gear_id=g.id) }}" class="inline">
+        <input name="part_no" value="{{ g.part_no }}" required>
+        <input name="teeth" value="{{ g.teeth }}" type="number" min="1" required>
+    </td>
+    <td>{{ g.where }}</td>
+    <td>
+        <button type="submit">保存</button>
+      </form>
+      <form method="post" action="{{ url_for('gear_delete', gear_id=g.id) }}" class="inline"
+            onsubmit="return confirm('确认删除 {{ g.part_no }}？');">
+        {% if g.installed %}<button type="submit" disabled title="已装件不能删除">删除</button>
+        {% else %}<button type="submit">删除</button>{% endif %}
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

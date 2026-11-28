@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>换装方案（目标速比 {{ target }}）</h2>
+<p>在全部可行方案中，本方案改动槽位最少：共改动 <strong>{{ changes }}</strong> 个槽位。</p>
+<table>
+  <tr><th>级别</th><th>槽位</th><th>现装件</th><th>换装后件号</th><th>状态</th></tr>
+  {% for r in rows %}
+  <tr class="{{ 'changed' if r.status == '改动' else '' }}">
+    <td>第{{ r.stage }}级</td>
+    <td>{{ r.pos_label }}{{ ' 🔒' if r.locked }}</td>
+    <td>{% if r.current %}{{ r.current.part_no }}（{{ r.current.teeth }}齿）{% else %}（空）{% endif %}</td>
+    <td><strong>{{ r.planned.part_no }}</strong>（{{ r.planned.teeth }}齿）
+        {% if r.source %}<span class="src">{{ r.source }}</span>{% endif %}</td>
+    <td>{{ r.status }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p>
+  校验：
+  {% for s in stage_checks %}第{{ s.stage }}级齿数和 {{ s.sum }} = {{ s.required }} ✓；{% endfor %}
+  总速比 {{ ratio_check }} = 目标 {{ target }} ✓
+</p>
+<form method="post" action="{{ url_for('confirm') }}">
+  <input type="hidden" name="version" value="{{ version }}">
+  <input type="hidden" name="target" value="{{ target }}">
+  {% for s in all_slots %}
+  <input type="hidden" name="slot_{{ s.id }}" value="{{ plan[s.id] if plan[s.id] else '' }}">
+  {% endfor %}
+  <button type="submit">确认换装</button>
+  <a href="{{ url_for('solve') }}">放弃</a>
+</form>
+<p class="hint">提示：确认之前，若其他窗口改动了齿轮、锁位或装配，本方案将失效，需重新计算。</p>
+{% endblock %}

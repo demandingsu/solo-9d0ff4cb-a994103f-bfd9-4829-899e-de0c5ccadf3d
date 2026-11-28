@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # 置 0 可关闭样例数据（仅对空库生效）
+      SEED_SAMPLE: "1"
+    volumes:
+      - gear-data:/data
+    restart: unless-stopped
+
+volumes:
+  gear-data:

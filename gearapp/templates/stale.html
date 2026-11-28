@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>方案已失效</h2>
+<p>
+  自本方案计算以来，齿轮、锁位或装配已被修改（当前数据版本 v{{ version }}）。
+  旧方案不能确认，装配未做任何改动，请重新计算。
+</p>
+<p><a href="{{ url_for('solve') }}">重新计算</a> · <a href="{{ url_for('index') }}">返回总览</a></p>
+{% endblock %}

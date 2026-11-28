@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>装配与锁位</h2>
+<p class="hint">
+  最多四级传动。逐级填写要求的齿数和（留空表示停用该级，其槽位将被清空），
+  为每个槽位选择现装件并按需锁定。同一件只能占一个槽位；锁定槽位在换装时保持不动。
+</p>
+<form method="post">
+  {% for r in stage_rows %}
+  <fieldset>
+    <legend>第{{ r.stage }}级</legend>
+    <label>要求齿数和：
+      <input name="sum_{{ r.stage }}" type="number" min="2"
+             value="{{ r.required if r.required else '' }}" placeholder="留空停用">
+    </label>
+    {% for pos, label in [('driver', '主动轮'), ('driven', '从动轮')] %}
+    <div class="slot">
+      <label>{{ label }}：
+        <select name="{{ pos }}_{{ r.stage }}">
+          <option value="">（空）</option>
+          {% for g in gear_opts %}
+          <option value="{{ g.id }}"
+            {% if r.slots[pos].gear_id == g.id %}selected{% endif %}>
+            {{ g.part_no }}（{{ g.teeth }}齿 · {{ g.where }}）
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label><input type="checkbox" name="lock_{{ pos }}_{{ r.stage }}"
+        {% if r.slots[pos].locked %}checked{% endif %}> 锁定</label>
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <button type="submit">保存装配与锁位</button>
+</form>
+{% endblock %}
