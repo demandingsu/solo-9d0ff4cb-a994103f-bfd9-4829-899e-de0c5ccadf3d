@@ -6,9 +6,21 @@ services:
     environment:
       # 置 0 可关闭样例数据（仅对空库生效）
       SEED_SAMPLE: "1"
+      # 多窗口/多请求并发时给 SQLite 留足等锁时间
+      PYTHONUNBUFFERED: "1"
     volumes:
       - gear-data:/data
     restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   gear-data:

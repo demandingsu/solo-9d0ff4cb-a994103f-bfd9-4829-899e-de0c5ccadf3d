@@ -21,7 +21,7 @@
   总速比 {{ ratio_check }} = 目标 {{ target }} ✓
 </p>
 <form method="post" action="{{ url_for('confirm') }}">
-  <input type="hidden" name="version" value="{{ version }}">
+  <input type="hidden" name="version" value="{{ state_version }}">
   <input type="hidden" name="target" value="{{ target }}">
   {% for s in all_slots %}
   <input type="hidden" name="slot_{{ s.id }}" value="{{ plan[s.id] if plan[s.id] else '' }}">
@@ -29,5 +29,8 @@
   <button type="submit">确认换装</button>
   <a href="{{ url_for('solve') }}">放弃</a>
 </form>
-<p class="hint">提示：确认之前，若其他窗口改动了齿轮、锁位或装配，本方案将失效，需重新计算。</p>
+<p class="hint">
+  本方案基于数据版本 v{{ state_version }}。确认之前，若其他窗口改动了齿轮、
+  锁位或装配，本方案将失效（确认被拒绝），需重新计算。
+</p>
 {% endblock %}

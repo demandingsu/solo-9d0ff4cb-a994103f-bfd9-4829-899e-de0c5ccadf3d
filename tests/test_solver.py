@@ -3,7 +3,7 @@ from fractions import Fraction
 
 import pytest
 
-from gearapp.solver import find_plan, parse_ratio, validate_plan
+from gearapp.solver import check_assembly, find_plan, parse_ratio, validate_plan
 
 
 def make_state():
@@ -158,3 +158,55 @@ def test_validate_plan_rejects_tampering():
     bad2 = dict(plan)
     bad2[4] = bad2[3]
     assert validate_plan(gears, slots, sums, bad2, Fraction(2, 7)) is not None
+
+
+def plan_by_pos(slots, plan):
+    """validate_plan / check_assembly 需要的 {(stage, position): gear_id}。"""
+    return {(s["stage"], s["position"]): plan[s["id"]] for s in slots}
+
+
+def all_unlocked():
+    return {(stage, pos): False for stage in (1, 2, 3, 4) for pos in ("driver", "driven")}
+
+
+def test_check_assembly_allows_swap_of_two_live_gears():
+    gears, slots, sums = make_state()
+    byteam = plan_by_pos(slots, find_plan(gears, slots, sums, Fraction(9, 49)))
+    assert check_assembly(gears, slots, sums, byteam, all_unlocked()) is None
+    # 第 1 级两枚已装件互换（无锁）合法
+    swapped = dict(byteam)
+    swapped[(1, "driver")] = 2
+    swapped[(1, "driven")] = 1
+    assert check_assembly(gears, slots, sums, swapped, all_unlocked()) is None
+
+
+def test_check_assembly_still_rejects_duplicate_and_unknown():
+    gears, slots, sums = make_state()
+    current = {(s["stage"], s["position"]): s["gear_id"] for s in slots}
+    dup = dict(current)
+    dup[(1, "driver")] = dup[(1, "driven")] = 7
+    assert "多个槽位" in check_assembly(gears, slots, sums, dup, all_unlocked())
+    unknown = dict(current)
+    unknown[(1, "driver")] = 999
+    assert "不存在" in check_assembly(gears, slots, sums, unknown, all_unlocked())
+    # 停用级别不得有件
+    disabled = dict(current)
+    assert "停用" in check_assembly(
+        gears, slots, {1: 100, 2: 120}, disabled, all_unlocked()
+    )
+
+
+def test_check_assembly_lock_rules():
+    gears, slots, sums = make_state()
+    current = {(s["stage"], s["position"]): s["gear_id"] for s in slots}
+    # 第 2 级主动轮 P-103 已锁定：换件被拒、保留合法
+    swap_locked = dict(current)
+    swap_locked[(2, "driver")] = 11
+    assert "已锁定" in check_assembly(
+        gears, slots, sums, swap_locked, all_unlocked()
+    )
+    assert check_assembly(gears, slots, sums, dict(current), all_unlocked()) is None
+    # 锁定槽位不得清空
+    cleared = dict(current)
+    cleared[(2, "driver")] = None
+    assert "已锁定" in check_assembly(gears, slots, sums, cleared, all_unlocked())

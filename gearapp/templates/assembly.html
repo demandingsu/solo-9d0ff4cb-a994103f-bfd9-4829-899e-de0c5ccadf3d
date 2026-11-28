@@ -3,9 +3,16 @@
 <h2>装配与锁位</h2>
 <p class="hint">
   最多四级传动。逐级填写要求的齿数和（留空表示停用该级，其槽位将被清空），
-  为每个槽位选择现装件并按需锁定。同一件只能占一个槽位；锁定槽位在换装时保持不动。
+  为每个槽位选择现装件并按需锁定。同一件只能占一个槽位；锁定槽位保存时不得改变
+  （如需换锁定位上的件，请先取消锁定再保存）。合法的互换或循环换位可一次提交。
+</p>
+<p class="hint">
+  本页内容取自数据版本 <strong>v{{ state_version }}</strong>；
+  保存时若齿轮、装配或锁位已被其他窗口修改，本次保存会被拒绝，
+  请重新打开本页核对后再提交。
 </p>
 <form method="post">
+  <input type="hidden" name="version" value="{{ state_version }}">
   {% for r in stage_rows %}
   <fieldset>
     <legend>第{{ r.stage }}级</legend>

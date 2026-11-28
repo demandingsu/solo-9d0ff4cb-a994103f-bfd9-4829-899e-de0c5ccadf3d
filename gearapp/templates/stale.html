@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>方案已失效</h2>
+<h2>提交已失效</h2>
 <p>
-  自本方案计算以来，齿轮、锁位或装配已被修改（当前数据版本 v{{ version }}）。
-  旧方案不能确认，装配未做任何改动，请重新计算。
+  {% if reason %}{{ reason }}；{% endif %}
+  自本页打开/本方案计算以来，齿轮、装配或锁位已被修改（当前数据版本 v{{ version }}）。
+  本次提交未执行：装配、锁位、闲置件归属与数据版本均保持当前状态，未做任何改动。
 </p>
-<p><a href="{{ url_for('solve') }}">重新计算</a> · <a href="{{ url_for('index') }}">返回总览</a></p>
+<p>
+  请<a href="{{ url_for('assembly') }}">重新打开装配页</a>核对当前状态后再保存，
+  或<a href="{{ url_for('solve') }}">重新计算方案</a>。
+</p>
+<p><a href="{{ url_for('index') }}">返回总览</a></p>
 {% endblock %}

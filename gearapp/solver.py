@@ -3,7 +3,7 @@
 约束（与需求逐条对应）：
 - 每级主动轮 + 从动轮齿数之和 == 该级要求的齿数和（轴位固定，中心距不变）；
 - 各级「主动轮齿数 / 从动轮齿数」之积 == 目标速比（分数精确比较，无浮点误差）；
-- 锁定槽位保持原件不动；
+- 锁定槽位保持原件不动（锁定空槽没有可补的件，该级判为无解）；
 - 同一件齿轮（按件号/ID）最多占一个槽位；
 - 目标：可行方案中改动槽位数最少。
 
@@ -14,6 +14,8 @@
 from fractions import Fraction
 
 POSITIONS = ("driver", "driven")
+POS_LABEL = {"driver": "主动轮", "driven": "从动轮"}
+MAX_STAGES = 4
 
 
 def parse_ratio(text):
@@ -74,6 +76,7 @@ def find_plan(gears, slots, stage_sums, target):
                     continue
                 if g_d["teeth"] + g_n["teeth"] != required:
                     continue
+                # 锁定槽位保持原件：锁定空槽无法补件，该级无可行配对。
                 if slot_d["locked"] and slot_d["gear_id"] != g_d["id"]:
                     continue
                 if slot_n["locked"] and slot_n["gear_id"] != g_n["id"]:
@@ -128,6 +131,64 @@ def find_plan(gears, slots, stage_sums, target):
     plan = {s["id"]: None for s in slots}
     plan.update(best_assign[0])
     return plan
+
+
+def check_assembly(gears, slots, stage_sums, planned, locks):
+    """校验一份「装配页整表提交」的装配。
+
+    与 validate_plan 的区别：这里校验的是装配本身（装配页保存），
+    不要求总速比等于某个目标。仍沿用一件一槽与锁位规则：
+    一件齿轮只能占一个槽位；已提交状态中锁定的槽位，其齿轮不得改变
+    （锁定空槽也不得补装）。如需换锁定位上的件，先取消锁定并保存，
+    下一次提交再换件。
+
+    参数：
+        planned: {(stage, position): gear_id or None}，须覆盖全部槽位。
+        locks:   {(stage, position): bool} 本次提交后的锁位（仅用于完整性检查）。
+
+    返回错误信息或 None；不做任何数据库操作，也不修改传入数据。
+    """
+    gear_ids = {g["id"] for g in gears}
+    slot_by = {(s["stage"], s["position"]): s for s in slots}
+    seen = {}
+    for stage in range(1, MAX_STAGES + 1):
+        for pos in POSITIONS:
+            key = (stage, pos)
+            if key not in planned or key not in locks:
+                return f"第{stage}级{POS_LABEL[pos]}缺少槽位数据"
+            gid = planned[key]
+            slot = slot_by[key]
+            if stage not in stage_sums:
+                # 停用级别：槽位必须清空（页面说明：留空停用即清空该级）。
+                if gid is not None:
+                    return f"第{stage}级已停用，其槽位不得装配齿轮"
+                if slot["locked"] and slot["gear_id"] is not None:
+                    return (
+                        f"第{stage}级{POS_LABEL[pos]}槽位已锁定，"
+                        f"不得随停用清空；如需停用该级请先取消锁定并保存"
+                    )
+                continue
+            if gid is None:
+                if slot["locked"] and slot["gear_id"] is not None:
+                    return (
+                        f"第{stage}级{POS_LABEL[pos]}槽位已锁定，"
+                        f"不得清空；如需清空请先取消锁定并保存"
+                    )
+                continue  # 未锁定槽位允许留空
+            if gid not in gear_ids:
+                return f"第{stage}级{POS_LABEL[pos]}：所选齿轮不存在"
+            if gid in seen:
+                return (
+                    f"同一件齿轮被分配到多个槽位"
+                    f"（第{seen[gid][0]}级{seen[gid][1]}与第{stage}级{POS_LABEL[pos]}）"
+                )
+            seen[gid] = (stage, POS_LABEL[pos])
+            if slot["locked"] and gid != slot["gear_id"]:
+                return (
+                    f"第{stage}级{POS_LABEL[pos]}槽位已锁定，"
+                    f"如需换件请先取消该槽位的锁定并保存"
+                )
+    return None
 
 
 def validate_plan(gears, slots, stage_sums, planned, target):
